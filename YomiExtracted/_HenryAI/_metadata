@@ -1,0 +1,14 @@
+{
+  "author": "tylr3032",
+  "description": "Adds an ai option to singleplayer",
+  "friendly_name": "Henry AI",
+  "id": "12345",
+  "link": "",
+  "name": "henry_ai",
+  "overwrites": false,
+  "priority": 0,
+  "requires": [
+    ""
+  ],
+  "version": "0.1.0"
+}

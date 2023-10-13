@@ -60,7 +60,7 @@ func append_hash():
 
 func _loadMods():
 	# Inject our own non zipped mod dirs as mods
-	_modZipFiles.append("_AIMOD")
+	_modZipFiles.append("_HenryAI")
 	
 	var gameInstallDirectory = OS.get_executable_path().get_base_dir()
 	if OS.get_name() == "OSX":
