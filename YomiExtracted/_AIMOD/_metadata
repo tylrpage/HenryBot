@@ -1,12 +1,14 @@
 {
-  "name": "AIMOD",
-  "friendly_name": "AI Loader",
-  "description": "Adds an AI option to SinglePlayer mode \n that you can enable with the P2 is AI option \n should work with mods",
   "author": "ThatPine",
-  "version": "0.2.1",
+  "description": "Adds an AI option to SinglePlayer mode \n that you can enable with the P2 is AI option \n should work with mods",
+  "friendly_name": "AI Loader",
+  "id": "12345",
   "link": "",
-  "id": "40431",
-  "requires": [""],
+  "name": "AIMOD",
   "overwrites": false,
   "priority": -10001,
+  "requires": [
+    ""
+  ],
+  "version": "0.2.1"
 }

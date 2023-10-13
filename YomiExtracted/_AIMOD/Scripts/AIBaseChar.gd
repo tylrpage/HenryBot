@@ -40,7 +40,7 @@ func process_extra(extra):
 #	if not is_ghost:
 #		print(extra)
 	#is fighter is an AI but isn't the ghost
-	if isAI and not is_ghost and not ReplayManager.playback:
+	if isAI and not is_ghost and not ReplayManager.playback and extra.has("FIRSTTIME"):
 		#PROBLEM: If the AI hasn't already submitted a move
 		if extra["FIRSTTIME"]:
 			print("Processing extra for AI")

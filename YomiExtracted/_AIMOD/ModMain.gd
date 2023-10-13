@@ -36,7 +36,7 @@ func get_scripts(path):
 ##initialize mod loader and loads scripts
 func _init(modLoader = ModLoader):
 	##put mod name here
-	var mod_name = 'AIMOD'
+	var mod_name = '_AIMOD'
 	print("AI MOD INITIALIZED")
 	##this calls the get scripts function to get all scripts at the location
 	var scripts = get_scripts("res://%s/Scripts" % mod_name)

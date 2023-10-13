@@ -37,7 +37,7 @@ var AIButton = {}
 func _ready():
 	process_priority = -10
 	print("P2AIButton found")
-	var mod_name = 'AIMOD'
+	var mod_name = '_AIMOD'
 	
 	var scenes = get_scenes('res://%s/Scenes' % mod_name)
 	#Adds to the UI

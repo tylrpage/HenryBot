@@ -202,7 +202,7 @@ func determineBestOption():
 # NOTE: you have to override the entire function to correctly determine when
 # the AI can correctly move
 
-func activate():
+func activate(refresh = true):
 	if visible:
 		return 
 	active = true
