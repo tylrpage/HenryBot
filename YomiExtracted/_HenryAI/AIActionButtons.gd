@@ -66,6 +66,7 @@ func activate(refresh = true):
 			prediction_game.p1.queued_data = null
 			prediction_game.p1.queued_extra = null
 			prediction_game.p1.is_ghost = true
+			prediction_game.ghost_p1_actionable = false
 			
 			print("action: %s" % next_action)
 
@@ -73,7 +74,8 @@ func activate(refresh = true):
 			prediction_game.p2.queued_data = next_data
 			prediction_game.p2.queued_extra = next_extra
 			prediction_game.p2.is_ghost = true
-			var both_actionable = false
+			prediction_game.ghost_p2_actionable = false
+			
 			var p1_actionable_frame = null
 			var p2_actionable_frame = null
 			for i in max_prediction_ticks:
@@ -90,7 +92,6 @@ func activate(refresh = true):
 					# Setting an action when actionable seem necessary to continue the sim
 					# todo: dig into the game's ghost to see if/how they get around this
 					prediction_game.p1.queued_action = "ContinueAuto"
-					# p1_actionable_frame != null means actionable
 					if (p1_actionable_frame == null):
 						p1_actionable_frame = prediction_game.current_tick
 				if (prediction_game.ghost_p2_actionable):
