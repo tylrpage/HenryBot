@@ -9,6 +9,10 @@ var next_action
 var next_data
 var next_extra
 
+var forced_move_idx = 0
+# Fill in this list to force the ai to make certain moves, once the list in run through, random moves are used
+const forced_moves = ["VSlash", "ImpaleTeleport"]
+
 func init(game, id):
 	.init(game, id)
 	
@@ -38,11 +42,16 @@ func activate(refresh = true):
 				if button.is_visible():
 					potential_moves.append(button.action_name)
 					
-			# Pick a random move
 			var rng = RandomNumberGenerator.new()
 			rng.randomize()
-			var random_move_idx =  rng.randi_range(0, potential_moves.size() - 1)
-			next_action = potential_moves[random_move_idx]
+			
+			if forced_move_idx < forced_moves.size():
+				next_action = forced_moves[forced_move_idx]
+				forced_move_idx += 1
+			else:
+				# Pick a random move
+				var random_move_idx =  rng.randi_range(0, potential_moves.size() - 1)
+				next_action = potential_moves[random_move_idx]
 			
 			# DI is [-100,100]
 			var rand_di_x = rng.randf_range(0, 200) - 100
@@ -60,7 +69,8 @@ func activate(refresh = true):
 				"P1": prediction_game.objs_map["P1"],
 				"P2": prediction_game.objs_map["P2"],
 			}
-			prediction_game.current_tick = game.current_tick
+			prediction_game.current_tick = -1
+			prediction_game.ghost_tick = 0
 			game.copy_to(prediction_game)
 			prediction_game.p1.queued_action = "ContinueAuto"
 			prediction_game.p1.queued_data = null
