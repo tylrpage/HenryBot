@@ -96,7 +96,7 @@ func activate(refresh = true):
 				prediction_game.ghost_tick()
 				
 				# tick debugging
-				print("FRAME: " + str(prediction_game.current_tick) + ", P1 actionable: " + str(prediction_game.ghost_p1_actionable) + ", P2 actionable: " + str(prediction_game.ghost_p2_actionable))
+				#print("FRAME: " + str(prediction_game.current_tick) + ", P1 actionable: " + str(prediction_game.ghost_p1_actionable) + ", P2 actionable: " + str(prediction_game.ghost_p2_actionable))
 				
 				if (prediction_game.ghost_p1_actionable):
 					# Setting an action when actionable seem necessary to continue the sim
