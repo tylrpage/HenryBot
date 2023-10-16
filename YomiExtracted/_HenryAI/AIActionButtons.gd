@@ -61,75 +61,78 @@ func activate(refresh = true):
 			# todo: choose data based on predictions
 			next_data = {'x': -5, 'y':-5}
 			
-			# Simulate a grab
-			for object in prediction_game.objects:
-				object.free()
-			prediction_game.objects.clear()
-			prediction_game.objs_map = {
-				"P1": prediction_game.objs_map["P1"],
-				"P2": prediction_game.objs_map["P2"],
-			}
-			prediction_game.current_tick = -1
-			prediction_game.ghost_tick = 0
-			game.copy_to(prediction_game)
-			prediction_game.p1.queued_action = "ContinueAuto"
-			prediction_game.p1.queued_data = null
-			prediction_game.p1.queued_extra = null
-			prediction_game.p1.is_ghost = true
-			prediction_game.ghost_p1_actionable = false
-			
-			print("action: %s" % next_action)
-
-			prediction_game.p2.queued_action = next_action
-			prediction_game.p2.queued_data = next_data
-			prediction_game.p2.queued_extra = next_extra
-			prediction_game.p2.is_ghost = true
-			prediction_game.ghost_p2_actionable = false
-			
-			var p1_actionable_frame = null
-			var p2_actionable_frame = null
-			for i in max_prediction_ticks:
-				# Freeze ticks stop the pause the sim, so that you see a pause in the ghost
-				# game when a player becomes actionable
-				# But they only decrement on physics_process, which our sim doesnt do, so we never want it
-				prediction_game.ghost_actionable_freeze_ticks = 0
-				prediction_game.ghost_tick()
-				
-				# tick debugging
-				#print("FRAME: " + str(prediction_game.current_tick) + ", P1 actionable: " + str(prediction_game.ghost_p1_actionable) + ", P2 actionable: " + str(prediction_game.ghost_p2_actionable))
-				
-				if (prediction_game.ghost_p1_actionable):
-					# Setting an action when actionable seem necessary to continue the sim
-					# todo: dig into the game's ghost to see if/how they get around this
-					prediction_game.p1.queued_action = "ContinueAuto"
-					if (p1_actionable_frame == null):
-						p1_actionable_frame = prediction_game.current_tick
-				if (prediction_game.ghost_p2_actionable):
-					prediction_game.p2.queued_action = "ContinueAuto"
-					if (p2_actionable_frame == null):
-						p2_actionable_frame = prediction_game.current_tick
-					
-				# Early exit sim once both are actionable
-				if p1_actionable_frame != null and p2_actionable_frame != null:
-					break
-			
-			# Calculate advtange, taking care to handle unkown actionable frames from either player
-			var adv_str
-			if p1_actionable_frame == null and p2_actionable_frame == null:
-				adv_str = "?"
-			elif p1_actionable_frame == null:
-				adv_str = ">" + str(max_prediction_ticks - p2_actionable_frame)
-			elif p2_actionable_frame == null:
-				adv_str = "<" + str(p1_actionable_frame - max_prediction_ticks)
-			else:
-				adv_str = str(p1_actionable_frame - p2_actionable_frame)
-				
-			# Print prediction results
-			var p1_actionable_frame_str = "?" if p1_actionable_frame == null else str(p1_actionable_frame)
-			var p2_actionable_frame_str = "?" if p2_actionable_frame == null else str(p2_actionable_frame)
-			print("P1: " + p1_actionable_frame_str + ", P2: " + p2_actionable_frame_str + ", adv: " + adv_str)
+			for action in potential_moves:
+				var p2_move = {
+					"action": action,
+					"data": next_data,
+					"extra": next_extra
+				}
+				var adv = get_move_score(p2_move)
+				print("Action: " + action + ", adv: " + str(adv))
 	
 			# Visually lock in, so that the player can see the ai decided something
 			locked_in = true
 		else:
 			on_action_submitted(next_action, next_data, next_extra)
+			
+func get_move_score(p2_move) -> int:
+	for object in prediction_game.objects:
+		object.free()
+	prediction_game.objects.clear()
+	prediction_game.objs_map = {
+		"P1": prediction_game.objs_map["P1"],
+		"P2": prediction_game.objs_map["P2"],
+	}
+	game.copy_to(prediction_game)
+	
+	prediction_game.p1.queued_action = "ContinueAuto"
+	prediction_game.p1.queued_data = null
+	prediction_game.p1.queued_extra = null
+	prediction_game.p1.is_ghost = true
+	prediction_game.ghost_p1_actionable = false
+
+	prediction_game.p2.queued_action = p2_move["action"]
+	prediction_game.p2.queued_data = p2_move["data"]
+	prediction_game.p2.queued_extra = p2_move["extra"]
+	prediction_game.p2.is_ghost = true
+	prediction_game.ghost_p2_actionable = false
+	
+	var p1_actionable_frame = null
+	var p2_actionable_frame = null
+	for i in max_prediction_ticks:
+		# Freeze ticks stop the pause the sim, so that you see a pause in the ghost
+		# game when a player becomes actionable
+		# But they only decrement on physics_process, which our sim doesnt do, so we never want it
+		prediction_game.ghost_actionable_freeze_ticks = 0
+		prediction_game.ghost_tick()
+		
+		# tick debugging
+		#print("FRAME: " + str(prediction_game.current_tick) + ", P1 actionable: " + str(prediction_game.ghost_p1_actionable) + ", P2 actionable: " + str(prediction_game.ghost_p2_actionable))
+		
+		if (prediction_game.ghost_p1_actionable):
+			# Setting an action when actionable seem necessary to continue the sim
+			# todo: dig into the game's ghost to see if/how they get around this
+			prediction_game.p1.queued_action = "ContinueAuto"
+			if (p1_actionable_frame == null):
+				p1_actionable_frame = prediction_game.current_tick
+			return -1
+		if (prediction_game.ghost_p2_actionable):
+			prediction_game.p2.queued_action = "ContinueAuto"
+			if (p2_actionable_frame == null):
+				p2_actionable_frame = prediction_game.current_tick
+			return 1
+			
+		# Early exit sim once both are actionable
+		if p1_actionable_frame != null and p2_actionable_frame != null:
+			break
+	
+	# Calculate advtange, taking care to handle unkown actionable frames from either player
+	var adv_str
+	if p1_actionable_frame == null and p2_actionable_frame == null:
+		return 0
+	elif p1_actionable_frame == null:
+		return max_prediction_ticks - p2_actionable_frame + 1
+	elif p2_actionable_frame == null:
+		return p1_actionable_frame - max_prediction_ticks - 1
+	else:
+		return p1_actionable_frame - p2_actionable_frame
