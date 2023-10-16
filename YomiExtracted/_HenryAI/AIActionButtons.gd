@@ -13,6 +13,9 @@ var forced_move_idx = 0
 # Fill in this list to force the ai to make certain moves, once the list in run through, random moves are used
 const forced_moves = ["VSlash", "ImpaleTeleport"]
 
+var p1_initial_prop_list
+var p2_initial_prop_list
+
 func init(game, id):
 	.init(game, id)
 	
@@ -24,7 +27,35 @@ func init(game, id):
 		prediction_game.ghost_freeze = false
 		add_child(prediction_game)
 		prediction_game.start_game(true, game.match_data)
+		
+		p1_initial_prop_list = get_props_to_save(prediction_game.p1)
+		p2_initial_prop_list = get_props_to_save(prediction_game.p2)
+		
+		var props = []
+		for prop in p2_initial_prop_list:
+			if prop["usage"] & 1 << 13:
+				props.append(prop["name"])
+		
+		# Needed to keep the game looking correct, otherwise the prediction game's camera is used
 		game.camera.make_current()
+		
+func get_props_to_save(node: Node):
+	var ret = []
+	for prop in node.get_property_list():
+		# Get all props with PROPERTY_USAGE_STORE_IF_NULL set, these seem to be the ones we want to copy
+		if prop["usage"] & 1 << 13 > 0:
+			# These props come with extra data, the actual value
+			prop["value"] = node.get(prop["name"])
+			if prop["name"] == "lasso_projectile":
+				var x = 0
+			ret.append(prop)
+	return ret
+	
+func restore_node(node: Node, initial_props: Array):
+	for prop in initial_props:
+		if prop["name"] == "lasso_projectile" and node.get("lasso_projectile") != null:
+				var x = 0
+		node.set(prop["name"], prop["value"])
 
 # Runs when actionable
 func activate(refresh = true):
@@ -79,10 +110,21 @@ func get_move_score(p2_move) -> int:
 	for object in prediction_game.objects:
 		object.free()
 	prediction_game.objects.clear()
-	prediction_game.objs_map = {
-		"P1": prediction_game.objs_map["P1"],
-		"P2": prediction_game.objs_map["P2"],
-	}
+	
+	# May need this restore functionality in the future?
+	#restore_node(prediction_game.p1, p1_initial_prop_list)
+	#restore_node(prediction_game.p2, p2_initial_prop_list)
+	
+	# Need to clear out the dictionary, since we are not re creating the prediction game, like is done for ghosts
+	# Note: need to take care to clear it out in a way that doesnt change the dictionary we reference, because
+	# other objects rely on referencing the same dict the game references and updates
+	var objs_to_remove = []
+	for obj in prediction_game.objs_map:
+		if obj != "P1" and obj != "P2":
+			objs_to_remove.append(obj)
+	for obj in objs_to_remove:
+		prediction_game.objs_map.erase(obj)
+		
 	game.copy_to(prediction_game)
 	
 	prediction_game.p1.queued_action = "ContinueAuto"
