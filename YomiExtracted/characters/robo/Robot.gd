@@ -125,7 +125,7 @@ func on_got_hit():
 
 
 
-func copy_to(f:BaseObj):
+func copy_to(f:BaseObj, profile = false):
 	.copy_to(f)
 	f.armor_active = armor_active
 	f.magnet_ticks_left = magnet_ticks_left

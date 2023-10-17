@@ -242,32 +242,78 @@ func _on_hit_something(obj, hitbox):
 func hit_fighter_last():
 	return last_object_hit == get_opponent().obj_name or last_object_hit == get_fighter().obj_name
 
-func copy_to(o:BaseObj):
+func copy_to(o:BaseObj, profile = false):
+	var timer_1 = CodeTimer.new("base obj: init")
+	timer_1.start()
 	if not initialized:
 		init()
+	timer_1.end()
+	if profile:
+		print(timer_1.get_elapsed_str())
+		
+	var timer_2 = CodeTimer.new("base obj: set pos")
+	timer_2.start()
 	var current_state = current_state()
 	o.state_machine.starting_state = current_state.name
 	o.spawn_data = current_state.copy_data()
 	o.set_pos(get_pos().x, get_pos().y)
+	timer_2.end()
+	if profile:
+		print(timer_2.get_elapsed_str())
+	
 	if creator_name and o.objs_map.has(creator_name):
 		o.creator = o.objs_map[creator_name]
+		
+	var timer_3 = CodeTimer.new("base obj: o init")
+	timer_3.start()
 	o.init()
+	timer_3.end()
+	if profile:
+		print(timer_3.get_elapsed_str())
+	
+	var timer_4 = CodeTimer.new("base obj: o update_data")
+	timer_4.start()
 	o.update_data()
+	timer_4.end()
+	if profile:
+		print(timer_4.get_elapsed_str())
+	
+	var timer_5 = CodeTimer.new("base obj: o set state_vars")
+	timer_5.start()
 	for variable in state_variables:
 		var v = get(variable)
 		if v is Array or v is Dictionary:
 			o.set(variable, v.duplicate(true))
 		else :
 			o.set(variable, get(variable))
+	timer_5.end()
+	if profile:
+		print(timer_5.get_elapsed_str())
 	
 
-
+	var timer_6 = CodeTimer.new("base obj: o change_state")
+	timer_6.start()
 	o.change_state(current_state.state_name, current_state.data)
+	timer_6.end()
+	if profile:
+		print(timer_6.get_elapsed_str())
 	
+	var timer_7 = CodeTimer.new("base obj: copy state machine")
+	timer_7.start()
 	for state in o.state_machine.states_map:
-		state_machine.states_map[state].copy_to(o.state_machine.states_map[state])
+		var profile_state = profile and state == "QuickSlash"
+		state_machine.states_map[state].copy_to(o.state_machine.states_map[state], profile_state)
+	timer_7.end()
+	if profile:
+		print(timer_7.get_elapsed_str())
+		
+	var timer_7_1 = CodeTimer.new("base obj: append state machine")
+	timer_7_1.start()
 	for state in state_machine.states_stack:
 		o.state_machine.states_stack.append(o.state_machine.states_map[state.name])
+	timer_7_1.end()
+	if profile:
+		print(timer_7_1.get_elapsed_str())
 
 
 
@@ -287,6 +333,8 @@ func copy_to(o:BaseObj):
 	o.chara.update_grounded()
 
 
+	var timer_8 = CodeTimer.new("base obj: copy hitboxes")
+	timer_8.start()
 	o.update_data()
 	o.sprite.rotation = sprite.rotation
 	o.set_facing(get_facing_int())
@@ -302,9 +350,17 @@ func copy_to(o:BaseObj):
 	hurtbox.copy_to(o.hurtbox)
 	o.projectile_invulnerable = projectile_invulnerable
 	o.invulnerable = invulnerable
+	timer_8.end()
+	if profile:
+		print(timer_8.get_elapsed_str())
 
+	var timer_9 = CodeTimer.new("base obj: copy chara")
+	timer_9.start()
 	chara.copy_to(o.chara)
 	o.set_facing(get_facing_int())
+	timer_9.end()
+	if profile:
+		print(timer_9.get_elapsed_str())
 
 
 

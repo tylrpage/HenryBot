@@ -175,18 +175,45 @@ func connect_signals(object):
 	object.connect("object_spawned", self, "on_object_spawned")
 	object.connect("particle_effect_spawned", self, "on_particle_effect_spawned")
 
-func copy_to(game:Game):
+func copy_to(game:Game, profile = false):
 	if not game_started:
 		return 
-	p1.copy_to(game.p1)
+		
+	var timer_1 = CodeTimer.new("p1 copy")
+	timer_1.start()
+	p1.copy_to(game.p1, profile)
+	timer_1.end()
+	if profile:
+		print(timer_1.get_elapsed_str())
+	var timer_1_2 = CodeTimer.new("p2 copy")
+	timer_1_2.start()
 	p2.copy_to(game.p2)
+	timer_1_2.end()
+	if profile:
+		print(timer_1_2.get_elapsed_str())
+	
 	game.p1.hp = p1.hp
 	game.p2.hp = p2.hp
+	
+	var timer_2 = CodeTimer.new("clean objects")
+	timer_2.start()
 	clean_objects()
+	timer_2.end()
+	if profile:
+		print(timer_2.get_elapsed_str())
+	
+	var timer_3 = CodeTimer.new("free objects and effects")
+	timer_3.start()
 	for object in game.objects:
 		object.free()
 	for fx in game.effects:
 		fx.free()
+	timer_3.end()
+	if profile:
+		print(timer_3.get_elapsed_str())
+	
+	var timer_4 = CodeTimer.new("copy objects")
+	timer_4.start()
 	for object in objects:
 		if is_instance_valid(object):
 			if not object.disabled:
@@ -195,6 +222,10 @@ func copy_to(game:Game):
 				object.copy_to(new_obj)
 			else :
 				game.objs_map[str(game.objs_map.size() + 1)] = null
+	timer_4.end()
+	if profile:
+		print(timer_4.get_elapsed_str())
+	
 	game.camera.limit_left = camera.limit_left
 	game.camera.limit_right = camera.limit_right
 

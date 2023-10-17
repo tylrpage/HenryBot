@@ -507,8 +507,12 @@ func gain_burst_meter(amount = null):
 		if burst_meter > MAX_BURST_METER:
 			gain_burst()
 
-func copy_to(f):
-	.copy_to(f)
+func copy_to(f, profile = false):
+	.copy_to(f, profile)
+	
+	var timer_1 = CodeTimer.new("base char copy")
+	timer_1.start()
+	
 	f.got_parried = got_parried
 	f.colliding_with_opponent = colliding_with_opponent
 	f.has_hyper_armor = has_hyper_armor
@@ -518,6 +522,10 @@ func copy_to(f):
 	f.set_facing(get_facing_int(), true)
 
 	f.update_data()
+	
+	timer_1.end()
+	if profile:
+		print(timer_1.get_elapsed_str())
 
 func gain_burst():
 	if bursts_available < MAX_BURSTS:

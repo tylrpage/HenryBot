@@ -92,14 +92,30 @@ func activate(refresh = true):
 			# todo: choose data based on predictions
 			next_data = {'x': -5, 'y':-5}
 			
-			for action in potential_moves:
-				var p2_move = {
-					"action": action,
-					"data": next_data,
-					"extra": next_extra
-				}
-				var adv = get_move_score(p2_move)
-				print("Action: " + action + ", adv: " + str(adv))
+#			var timer = CodeTimer.new("potential_moves")
+#			timer.start()
+#			for action in potential_moves:
+#				var p2_move = {
+#					"action": action,
+#					"data": next_data,
+#					"extra": next_extra
+#				}
+#				var action_timer = CodeTimer.new("get_move_score")
+#				action_timer.start()
+#				var adv = get_move_score(p2_move)
+#				action_timer.end()
+#				print("Action: " + action + ", adv: " + str(adv) + ", " + action_timer.get_elapsed_str())
+#			timer.end()
+#			print("potential moves length: " + str(potential_moves.size()) + ", " + timer.get_elapsed_str())
+
+			# pred 1 random move
+			var p2_move = {
+				"action": next_action,
+				"data": next_data,
+				"extra": next_extra
+			}
+			var adv = get_move_score(p2_move)
+			print("Next action: " + str(next_action) + ", predicted adv: " + str(adv))
 	
 			# Visually lock in, so that the player can see the ai decided something
 			locked_in = true
@@ -107,9 +123,13 @@ func activate(refresh = true):
 			on_action_submitted(next_action, next_data, next_extra)
 			
 func get_move_score(p2_move) -> int:
+	var timer_1 = CodeTimer.new("clear objects")
+	timer_1.start()
 	for object in prediction_game.objects:
 		object.free()
 	prediction_game.objects.clear()
+	timer_1.end()
+	print(timer_1.get_elapsed_str())
 	
 	# May need this restore functionality in the future?
 	#restore_node(prediction_game.p1, p1_initial_prop_list)
@@ -118,14 +138,22 @@ func get_move_score(p2_move) -> int:
 	# Need to clear out the dictionary, since we are not re creating the prediction game, like is done for ghosts
 	# Note: need to take care to clear it out in a way that doesnt change the dictionary we reference, because
 	# other objects rely on referencing the same dict the game references and updates
+	var timer_2 = CodeTimer.new("clear dict")
+	timer_2.start()
 	var objs_to_remove = []
 	for obj in prediction_game.objs_map:
 		if obj != "P1" and obj != "P2":
 			objs_to_remove.append(obj)
 	for obj in objs_to_remove:
 		prediction_game.objs_map.erase(obj)
+	timer_2.end()
+	print(timer_2.get_elapsed_str())
 		
-	game.copy_to(prediction_game)
+	var timer_3 = CodeTimer.new("copy to")
+	timer_3.start()
+	game.copy_to(prediction_game, true)
+	timer_3.end()
+	print(timer_3.get_elapsed_str())
 	
 	prediction_game.p1.queued_action = "ContinueAuto"
 	prediction_game.p1.queued_data = null

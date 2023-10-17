@@ -318,18 +318,41 @@ func copy_data():
 			d = data
 	return d
 
-func copy_to(state:ObjectState):
+func copy_to(state:ObjectState, profile = false):
+	var timer_1 = CodeTimer.new("state machine: get_script_property_list")
+	timer_1.start()
 	var properties = get_script().get_script_property_list()
+	timer_1.end()
+	if profile:
+		print(timer_1.get_elapsed_str())
+	
+	var timer_2 = CodeTimer.new("state machine: set props")
+	timer_2.start()
 	for variable in properties:
 		var value = get(variable.name)
 		if not (value is Object or value is Array or value is Dictionary):
 			state.set(variable.name, value)
+	timer_2.end()
+	if profile:
+		print(timer_2.get_elapsed_str())
+	
+	var timer_3 = CodeTimer.new("state machine: copy_data")
+	timer_3.start()
 	state.data = copy_data()
+	timer_3.end()
+	if profile:
+		print(timer_3.get_elapsed_str())
+
+	var timer_4 = CodeTimer.new("state machine: copy hitbox")
+	timer_4.start()
 	state.current_real_tick = current_real_tick
 	state.current_tick = current_real_tick
 	for h in get_children():
 		if (h is Hitbox):
 			h.copy_to(state.get_node(h.name))
+	timer_4.end()
+	if profile:
+		print(timer_4.get_elapsed_str())
 
 func copy_hurtbox_states(state:ObjectState):
 	for i in range(get_child_count()):

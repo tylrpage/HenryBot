@@ -52,7 +52,7 @@ func init(pos = null):
 	HOLD_FORCE_STATES["QuickerDraw"] = "SlowHolster"
 	HOLD_RESTARTS.append("DashForward1k")
 
-func copy_to(f):
+func copy_to(f, profile = false):
 	.copy_to(f)
 	f.bullet_cancelling = bullet_cancelling
 
