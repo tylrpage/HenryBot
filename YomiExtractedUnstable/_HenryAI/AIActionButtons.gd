@@ -55,7 +55,7 @@ func activate(refresh = true):
 			next_extra = {"DI": {'x': rand_di_x,'y': rand_di_y}, "feint": false, "reverse":false}
 			
 			# todo: choose data based on predictions
-			next_data = {'x': -5, 'y':-5}
+			next_data = {'x': -5, 'y':-5, "Melee Parry Timing":{"count":0}, "Block Height":{"x":1, "y":0}}
 			
 #			var timer = CodeTimer.new("potential_moves")
 #			timer.start()
