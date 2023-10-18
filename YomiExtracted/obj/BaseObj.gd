@@ -298,14 +298,17 @@ func copy_to(o:BaseObj, profile = false):
 	if profile:
 		print(timer_6.get_elapsed_str())
 	
-	var timer_7 = CodeTimer.new("base obj: copy state machine")
-	timer_7.start()
-	for state in o.state_machine.states_map:
-		var profile_state = profile and state == "QuickSlash"
-		state_machine.states_map[state].copy_to(o.state_machine.states_map[state], profile_state)
-	timer_7.end()
-	if profile:
-		print(timer_7.get_elapsed_str())
+#	var timer_7 = CodeTimer.new("base obj: copy state machine")
+#	timer_7.start()
+#	for state in o.state_machine.states_map:
+#		var profile_state = profile and state == "QuickSlash"
+#		state_machine.states_map[state].copy_to(o.state_machine.states_map[state], profile_state)
+#	timer_7.end()
+#	if profile:
+#		print(timer_7.get_elapsed_str())
+
+	# Only copy the current state, replaces having to copy every state
+	state_machine.states_map[current_state.name].copy_to(o.state_machine.states_map[current_state.name])
 		
 	var timer_7_1 = CodeTimer.new("base obj: append state machine")
 	timer_7_1.start()
