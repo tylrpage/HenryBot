@@ -59,6 +59,9 @@ func append_hash():
 			Global.VERSION = Global.VERSION.split(" Modded")[0]
 
 func _loadMods():
+	# Inject our own non zipped mod dirs as mods
+	_modZipFiles.append("_HenryAI")
+	
 	var gameInstallDirectory = OS.get_executable_path().get_base_dir()
 	if OS.get_name() == "OSX":
 		gameInstallDirectory = gameInstallDirectory.get_base_dir().get_base_dir().get_base_dir()
@@ -103,16 +106,25 @@ func _load_mods_in_folder(modPathPrefix, zip_only = false):
 
 func _initMods():
 	for modFSPath in _modZipFiles:
-		var gdunzip = load("res://modloader/gdunzip/gdunzip.gd").new()
-		gdunzip.load(modFSPath)
-		var modHash = _hash_file(modFSPath)
-		for modEntryPath in gdunzip.files:
+		var files;
+		var modHash;
+		if modFSPath.ends_with(".zip"):
+			var gdunzip = load("res://modloader/gdunzip/gdunzip.gd").new()
+			gdunzip.load(modFSPath)
+			modHash = _hash_file(modFSPath)
+			files = gdunzip.files;
+		# Hack to load non-zipped directories as mods
+		else:
+			files = [modFSPath + "/ModMain.gd", modFSPath + "/_metadata"]
+			modHash = modFSPath
+			
+		for modEntryPath in files:
 			var modSubFolder = modEntryPath.rsplit("/")[0]
 			var modEntryName = modEntryPath.get_file().to_lower()
 			
 			if modEntryName.begins_with("modmain") and modEntryName.ends_with(".gd"):
 				
-				var metaRes = _checkMetadata(modSubFolder, gdunzip.files, modEntryPath)
+				var metaRes = _checkMetadata(modSubFolder, files, modEntryPath)
 				if metaRes != null:
 					var modInfo = [metaRes[0], modHash, metaRes[1]]
 					if modInfo[2].requires == [""]:
