@@ -1,6 +1,7 @@
 extends Node2D
 
 const max_prediction_ticks = 100
+const max_states_stack_size = 3
 
 var game: Game
 var prediction_game: Game
@@ -14,32 +15,52 @@ func init(game: Game):
 	prediction_game.ghost_freeze = false
 	add_child(prediction_game)
 	prediction_game.start_game(true, game.match_data)
+	
+func reduce_state_stack(o: BaseObj) -> Array:
+	var removed: Array = []
+	var extra_count = o.state_machine.states_stack.size() - max_states_stack_size
+	if (extra_count > 0):
+		for i in extra_count:
+			# add it in "backwards" so its gets re added in the right order
+			removed.push_front(o.state_machine.states_stack.pop_front())
+	return removed
+	
+func re_add_state_stack(o: BaseObj, removed_states: Array):
+	for state in removed_states:
+		o.state_machine.states_stack.push_front(state)
+	
+func remove_non_stacked_states(o: BaseObj, state_stack: Array) -> Dictionary:
+	var state_stack_names = []
+	for state in state_stack:
+		state_stack_names.append(state.name)
+	
+	var non_current_states = {}
+	for state in o.state_machine.states_map:
+		if not (state in state_stack_names):
+			non_current_states[state] = o.state_machine.states_map[state]
+			
+	for non_current_state in non_current_states:
+		o.state_machine.states_map.erase(non_current_state)
+		
+	return non_current_states
 
-# Copies game state from game into our predicton game, meant to be faster
-# the Game.copy_to()
+func add_states(o: BaseObj, states: Dictionary):
+	for state in states:
+		o.state_machine.states_map[state] = states[state]
+
+# Copies game state from game into our predicton game, meant to be faster than Game.copy_to()
 func copy_from(game:Game):
-	# The below code is copied from Game.copy_to()
-	if not prediction_game.game_started:
-		return 
-	game.p1.copy_to(prediction_game.p1)
-	game.p2.copy_to(prediction_game.p2)
-	prediction_game.p1.hp = game.p1.hp
-	prediction_game.p2.hp = game.p2.hp
-	prediction_game.clean_objects()
-	for object in prediction_game.objects:
-		object.free()
-	for fx in prediction_game.effects:
-		fx.free()
-	for object in game.objects:
-		if is_instance_valid(object):
-			if not object.disabled:
-				var new_obj = load(object.filename).instance()
-				prediction_game.on_object_spawned(new_obj)
-				object.copy_to(new_obj)
-			else :
-				prediction_game.objs_map[str(prediction_game.objs_map.size() + 1)] = null
-	prediction_game.camera.limit_left = game.camera.limit_left
-	prediction_game.camera.limit_right = game.camera.limit_right
+	var p1_removed_stack_elements: Array = reduce_state_stack(game.p1)
+	var p2_removed_stack_elements: Array = reduce_state_stack(game.p2)
+	var p1_removed_states: Dictionary = remove_non_stacked_states(prediction_game.p1, game.p1.state_machine.states_stack)
+	var p2_removed_states: Dictionary = remove_non_stacked_states(prediction_game.p2, game.p2.state_machine.states_stack)
+	
+	game.copy_to(prediction_game)
+	
+	re_add_state_stack(game.p1, p1_removed_stack_elements)
+	re_add_state_stack(game.p2, p2_removed_stack_elements)
+	add_states(prediction_game.p1, p1_removed_states)
+	add_states(prediction_game.p2, p2_removed_states)
 
 func get_move_score(p2_move) -> int:
 	for object in prediction_game.objects:
@@ -92,12 +113,11 @@ func get_move_score(p2_move) -> int:
 			prediction_game.p1.queued_action = "ContinueAuto"
 			if (p1_actionable_frame == null):
 				p1_actionable_frame = prediction_game.current_tick
-			return -1
+				
 		if (prediction_game.ghost_p2_actionable):
 			prediction_game.p2.queued_action = "ContinueAuto"
 			if (p2_actionable_frame == null):
 				p2_actionable_frame = prediction_game.current_tick
-			return 1
 			
 		# Early exit sim once both are actionable
 		if p1_actionable_frame != null and p2_actionable_frame != null:
