@@ -331,6 +331,8 @@ func copy_to(state:ObjectState, profile = false):
 	for variable in properties:
 		var value = get(variable.name)
 		if not (value is Object or value is Array or value is Dictionary):
+			if profile and value != state.get(variable.name):
+				print("!Differing state data: " + name + ", old: " + str(state.get(variable.name)) + ", new: " + str(value))
 			state.set(variable.name, value)
 	timer_2.end()
 	if profile:
