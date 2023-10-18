@@ -1,7 +1,5 @@
 extends "res://ui/ActionSelector/ActionButtons.gd"
 
-const max_prediction_ticks = 100
-
 # only available to ai fighters, real players dont use it, so it would be unecessary
 var predictor
 
@@ -19,7 +17,7 @@ func init(game, id):
 	if fighter.is_ai:
 		predictor = preload("res://_HenryAI/Predictor.tscn").instance()
 		add_child(predictor)
-		predictor.init(game.match_data)
+		predictor.init(game)
 		
 		# Needed to keep the game looking correct, otherwise the prediction game's camera is used
 		game.camera.make_current()
@@ -81,83 +79,10 @@ func activate(refresh = true):
 				"data": next_data,
 				"extra": next_extra
 			}
-			var adv = get_move_score(p2_move)
+			var adv = predictor.get_move_score(p2_move)
 			print("Next action: " + str(next_action) + ", predicted adv: " + str(adv))
 	
 			# Visually lock in, so that the player can see the ai decided something
 			locked_in = true
 		else:
 			on_action_submitted(next_action, next_data, next_extra)
-			
-func get_move_score(p2_move) -> int:
-	for object in predictor.prediction_game.objects:
-		object.free()
-	predictor.prediction_game.objects.clear()
-	
-	# Need to clear out the dictionary, since we are not re creating the prediction game, like is done for ghosts
-	# Note: need to take care to clear it out in a way that doesnt change the dictionary we reference, because
-	# other objects rely on referencing the same dict the game references and updates
-	var objs_to_remove = []
-	for obj in predictor.prediction_game.objs_map:
-		if obj != "P1" and obj != "P2":
-			objs_to_remove.append(obj)
-	for obj in objs_to_remove:
-		predictor.prediction_game.objs_map.erase(obj)
-		
-	var timer_3 = CodeTimer.new("copy from")
-	timer_3.start()
-	predictor.copy_from(game)
-	timer_3.end()
-	print(timer_3.get_elapsed_str())
-	
-	predictor.prediction_game.p1.queued_action = "ContinueAuto"
-	predictor.prediction_game.p1.queued_data = null
-	predictor.prediction_game.p1.queued_extra = null
-	predictor.prediction_game.p1.is_ghost = true
-	predictor.prediction_game.ghost_p1_actionable = false
-
-	predictor.prediction_game.p2.queued_action = p2_move["action"]
-	predictor.prediction_game.p2.queued_data = p2_move["data"]
-	predictor.prediction_game.p2.queued_extra = p2_move["extra"]
-	predictor.prediction_game.p2.is_ghost = true
-	predictor.prediction_game.ghost_p2_actionable = false
-	
-	var p1_actionable_frame = null
-	var p2_actionable_frame = null
-	for i in max_prediction_ticks:
-		# Freeze ticks stop the pause the sim, so that you see a pause in the ghost
-		# game when a player becomes actionable
-		# But they only decrement on physics_process, which our sim doesnt do, so we never want it
-		predictor.prediction_game.ghost_actionable_freeze_ticks = 0
-		predictor.prediction_game.ghost_tick()
-		
-		# tick debugging
-		#print("FRAME: " + str(predictor.current_tick) + ", P1 actionable: " + str(predictor.ghost_p1_actionable) + ", P2 actionable: " + str(predictor.ghost_p2_actionable))
-		
-		if (predictor.prediction_game.ghost_p1_actionable):
-			# Setting an action when actionable seem necessary to continue the sim
-			# todo: dig into the game's ghost to see if/how they get around this
-			predictor.prediction_game.p1.queued_action = "ContinueAuto"
-			if (p1_actionable_frame == null):
-				p1_actionable_frame = predictor.prediction_game.current_tick
-			return -1
-		if (predictor.prediction_game.ghost_p2_actionable):
-			predictor.prediction_game.p2.queued_action = "ContinueAuto"
-			if (p2_actionable_frame == null):
-				p2_actionable_frame = predictor.prediction_game.current_tick
-			return 1
-			
-		# Early exit sim once both are actionable
-		if p1_actionable_frame != null and p2_actionable_frame != null:
-			break
-	
-	# Calculate advtange, taking care to handle unkown actionable frames from either player
-	var adv_str
-	if p1_actionable_frame == null and p2_actionable_frame == null:
-		return 0
-	elif p1_actionable_frame == null:
-		return max_prediction_ticks - p2_actionable_frame + 1
-	elif p2_actionable_frame == null:
-		return p1_actionable_frame - max_prediction_ticks - 1
-	else:
-		return p1_actionable_frame - p2_actionable_frame
