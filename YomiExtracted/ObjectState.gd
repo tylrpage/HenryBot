@@ -318,7 +318,7 @@ func copy_data():
 			d = data
 	return d
 
-func copy_to(state:ObjectState, profile = false):
+func copy_to(state:ObjectState, profile:bool = false):
 	var timer_1 = CodeTimer.new("state machine: get_script_property_list")
 	timer_1.start()
 	var properties = get_script().get_script_property_list()
