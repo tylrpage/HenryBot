@@ -3,7 +3,7 @@ extends "res://ui/ActionSelector/ActionButtons.gd"
 const max_prediction_ticks = 100
 
 # only available to ai fighters, real players dont use it, so it would be unecessary
-var prediction_game
+var predictor
 
 var next_action
 var next_data
@@ -20,16 +20,12 @@ func init(game, id):
 	.init(game, id)
 	
 	if fighter.is_ai:
-		prediction_game = preload("res://Game.tscn").instance()
-		prediction_game.name = "PredictionGame"
-		prediction_game.is_ghost = true
-		prediction_game.ghost_hidden = true
-		prediction_game.ghost_freeze = false
-		add_child(prediction_game)
-		prediction_game.start_game(true, game.match_data)
+		predictor = preload("res://_HenryAI/Predictor.tscn").instance()
+		add_child(predictor)
+		predictor.init(game.match_data)
 		
-		p1_initial_prop_list = get_props_to_save(prediction_game.p1)
-		p2_initial_prop_list = get_props_to_save(prediction_game.p2)
+		p1_initial_prop_list = get_props_to_save(predictor.prediction_game.p1)
+		p2_initial_prop_list = get_props_to_save(predictor.prediction_game.p2)
 		
 		var props = []
 		for prop in p2_initial_prop_list:
@@ -123,49 +119,41 @@ func activate(refresh = true):
 			on_action_submitted(next_action, next_data, next_extra)
 			
 func get_move_score(p2_move) -> int:
-	var timer_1 = CodeTimer.new("clear objects")
-	timer_1.start()
-	for object in prediction_game.objects:
+	for object in predictor.prediction_game.objects:
 		object.free()
-	prediction_game.objects.clear()
-	timer_1.end()
-	print(timer_1.get_elapsed_str())
+	predictor.prediction_game.objects.clear()
 	
 	# May need this restore functionality in the future?
-	#restore_node(prediction_game.p1, p1_initial_prop_list)
-	#restore_node(prediction_game.p2, p2_initial_prop_list)
+	#restore_node(predictor.p1, p1_initial_prop_list)
+	#restore_node(predictor.p2, p2_initial_prop_list)
 	
 	# Need to clear out the dictionary, since we are not re creating the prediction game, like is done for ghosts
 	# Note: need to take care to clear it out in a way that doesnt change the dictionary we reference, because
 	# other objects rely on referencing the same dict the game references and updates
-	var timer_2 = CodeTimer.new("clear dict")
-	timer_2.start()
 	var objs_to_remove = []
-	for obj in prediction_game.objs_map:
+	for obj in predictor.prediction_game.objs_map:
 		if obj != "P1" and obj != "P2":
 			objs_to_remove.append(obj)
 	for obj in objs_to_remove:
-		prediction_game.objs_map.erase(obj)
-	timer_2.end()
-	print(timer_2.get_elapsed_str())
+		predictor.prediction_game.objs_map.erase(obj)
 		
-	var timer_3 = CodeTimer.new("copy to")
+	var timer_3 = CodeTimer.new("copy from")
 	timer_3.start()
-	game.copy_to(prediction_game)
+	predictor.copy_from(game)
 	timer_3.end()
 	print(timer_3.get_elapsed_str())
 	
-	prediction_game.p1.queued_action = "ContinueAuto"
-	prediction_game.p1.queued_data = null
-	prediction_game.p1.queued_extra = null
-	prediction_game.p1.is_ghost = true
-	prediction_game.ghost_p1_actionable = false
+	predictor.prediction_game.p1.queued_action = "ContinueAuto"
+	predictor.prediction_game.p1.queued_data = null
+	predictor.prediction_game.p1.queued_extra = null
+	predictor.prediction_game.p1.is_ghost = true
+	predictor.prediction_game.ghost_p1_actionable = false
 
-	prediction_game.p2.queued_action = p2_move["action"]
-	prediction_game.p2.queued_data = p2_move["data"]
-	prediction_game.p2.queued_extra = p2_move["extra"]
-	prediction_game.p2.is_ghost = true
-	prediction_game.ghost_p2_actionable = false
+	predictor.prediction_game.p2.queued_action = p2_move["action"]
+	predictor.prediction_game.p2.queued_data = p2_move["data"]
+	predictor.prediction_game.p2.queued_extra = p2_move["extra"]
+	predictor.prediction_game.p2.is_ghost = true
+	predictor.prediction_game.ghost_p2_actionable = false
 	
 	var p1_actionable_frame = null
 	var p2_actionable_frame = null
@@ -173,23 +161,23 @@ func get_move_score(p2_move) -> int:
 		# Freeze ticks stop the pause the sim, so that you see a pause in the ghost
 		# game when a player becomes actionable
 		# But they only decrement on physics_process, which our sim doesnt do, so we never want it
-		prediction_game.ghost_actionable_freeze_ticks = 0
-		prediction_game.ghost_tick()
+		predictor.prediction_game.ghost_actionable_freeze_ticks = 0
+		predictor.prediction_game.ghost_tick()
 		
 		# tick debugging
-		#print("FRAME: " + str(prediction_game.current_tick) + ", P1 actionable: " + str(prediction_game.ghost_p1_actionable) + ", P2 actionable: " + str(prediction_game.ghost_p2_actionable))
+		#print("FRAME: " + str(predictor.current_tick) + ", P1 actionable: " + str(predictor.ghost_p1_actionable) + ", P2 actionable: " + str(predictor.ghost_p2_actionable))
 		
-		if (prediction_game.ghost_p1_actionable):
+		if (predictor.prediction_game.ghost_p1_actionable):
 			# Setting an action when actionable seem necessary to continue the sim
 			# todo: dig into the game's ghost to see if/how they get around this
-			prediction_game.p1.queued_action = "ContinueAuto"
+			predictor.prediction_game.p1.queued_action = "ContinueAuto"
 			if (p1_actionable_frame == null):
-				p1_actionable_frame = prediction_game.current_tick
+				p1_actionable_frame = predictor.prediction_game.current_tick
 			return -1
-		if (prediction_game.ghost_p2_actionable):
-			prediction_game.p2.queued_action = "ContinueAuto"
+		if (predictor.prediction_game.ghost_p2_actionable):
+			predictor.prediction_game.p2.queued_action = "ContinueAuto"
 			if (p2_actionable_frame == null):
-				p2_actionable_frame = prediction_game.current_tick
+				p2_actionable_frame = predictor.prediction_game.current_tick
 			return 1
 			
 		# Early exit sim once both are actionable
