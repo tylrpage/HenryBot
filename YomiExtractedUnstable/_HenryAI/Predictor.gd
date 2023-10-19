@@ -63,9 +63,17 @@ func copy_from(game:Game):
 	add_states(prediction_game.p2, p2_removed_states)
 
 func get_move_score(p2_move) -> int:
+	# Free and clear objects and effects, game.copy_to() also does this but
+	# sometimes the entries in effects can be null which game.copy_to() doesnt
+	# check for, resulting in an error. So we clear it ourselves here
 	for object in prediction_game.objects:
-		object.free()
+		if is_instance_valid(object):
+			object.free()
 	prediction_game.objects.clear()
+	for fx in prediction_game.effects:
+		if is_instance_valid(fx):
+			fx.free()
+	prediction_game.effects.clear()
 	
 	# Need to clear out the dictionary, since we are not re creating the prediction game, like is done for ghosts
 	# Note: need to take care to clear it out in a way that doesnt change the dictionary we reference, because
