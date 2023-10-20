@@ -1070,7 +1070,8 @@ func get_colliding_hitbox(hitboxes, hurtbox)->Hitbox:
 					if host.is_in_group("Fighter") and host.blockstun_ticks > 0:
 						hitbox.save_hit_object(host)
 					continue
-				if host.wakeup_throw_immunity_ticks > 0:
+				# Local fix, happens when sticky bomb moves through a foresight after image
+				if host.is_in_group("Fighter") and host.wakeup_throw_immunity_ticks > 0:
 					continue
 			if ( not hitbox.hits_vs_aerial and not grounded) or ( not hitbox.hits_vs_grounded and grounded):
 				continue
