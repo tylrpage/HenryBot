@@ -9,7 +9,7 @@ var next_extra
 
 var forced_move_idx = 0
 # Fill in this list to force the ai to make certain moves, once the list in run through, random moves are used
-const forced_moves = ["VSlash", "ImpaleTeleport"]
+const forced_moves = []
 
 func init(game, id):
 	.init(game, id)
