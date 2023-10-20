@@ -67,11 +67,11 @@ func get_move_score(p1_move, p2_move) -> int:
 	# Free and clear objects and effects, game.copy_to() also does this but
 	# sometimes the entries in effects can be null which game.copy_to() doesnt
 	# check for, resulting in an error. So we clear it ourselves here
-	for object in prediction_game.objects:
+	for object in prediction_game.objects.duplicate():
 		if is_instance_valid(object):
 			object.free()
 	prediction_game.objects.clear()
-	for fx in prediction_game.effects:
+	for fx in prediction_game.effects.duplicate():
 		if is_instance_valid(fx):
 			fx.free()
 	prediction_game.effects.clear()
