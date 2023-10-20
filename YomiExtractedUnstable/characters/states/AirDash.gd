@@ -61,14 +61,16 @@ func _tick():
 	host.apply_forces_no_limit()
 	if host.is_grounded():
 		if host.combo_count > 0:
-			queue_state_change("Landing")
-		else :
-			var lag = 4 + Utils.int_max(MAX_EXTRA_LAG_FRAMES - current_tick, 0)
 
-			queue_state_change("Landing", lag)
+			pass
+		else :
+
+
+
 			var vel = host.get_vel()
 			if host.get_opponent_dir() != fixed.sign(vel.x):
 				host.set_vel(fixed.mul(vel.x, "0.6"), vel.y)
 
+	var pos = host.get_pos()
 
 

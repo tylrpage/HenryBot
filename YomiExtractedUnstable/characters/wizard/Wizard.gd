@@ -21,6 +21,7 @@ const SPARK_EXPLOSION_DASH_SPEED = 12
 const SPARK_SPEED_FRAMES = 70
 const SPARK_BOMB_SELF_DAMAGE = 31
 
+
 var hover_left = 0
 var hover_drain_amount = 19
 var fast_fall_drain_amount = 20
@@ -43,11 +44,27 @@ var boulder_projectile = null
 
 var spark_bombs = []
 var nearby_spark_bombs = []
+
 var default_dash_speed = 0
 var spark_speed_frames = 0
 
 onready var liftoff_sprite = $"%LiftoffSprite"
 onready var spark_speed_particle = $"%SparkSpeedParticle"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 func init(pos = null):
 	.init(pos)
@@ -254,6 +271,14 @@ func tick():
 
 	if hover_left <= 0:
 		hover_left = 0
+
+
+
+
+
+
+
+
 
 func start_moisture_effect():
 	$"%DrawMoistureParticle".start_emitting()
