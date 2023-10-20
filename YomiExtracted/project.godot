@@ -591,6 +591,12 @@ file_logging/enable_file_logging=true
 
 limits/message_queue/max_size_kb=58324
 
+[network]
+
+limits/debugger_stdout/max_chars_per_second=100000
+limits/debugger_stdout/max_messages_per_frame=1000
+limits/debugger_stdout/max_errors_per_second=1000
+
 [physics]
 
 common/enable_pause_aware_picking=true

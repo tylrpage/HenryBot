@@ -62,7 +62,8 @@ func copy_from(game:Game):
 	add_states(prediction_game.p1, p1_removed_states)
 	add_states(prediction_game.p2, p2_removed_states)
 
-func get_move_score(p2_move) -> int:
+# simulates moves and returns a score
+func get_move_score(p1_move, p2_move) -> int:
 	# Free and clear objects and effects, game.copy_to() also does this but
 	# sometimes the entries in effects can be null which game.copy_to() doesnt
 	# check for, resulting in an error. So we clear it ourselves here
@@ -85,15 +86,14 @@ func get_move_score(p2_move) -> int:
 	for obj in objs_to_remove:
 		prediction_game.objs_map.erase(obj)
 		
-	var timer_3 = CodeTimer.new("copy from")
-	timer_3.start()
+	prediction_game.current_tick = -1
+	prediction_game.ghost_tick = 0
+		
 	copy_from(game)
-	timer_3.end()
-	print(timer_3.get_elapsed_str())
 	
-	prediction_game.p1.queued_action = "ContinueAuto"
-	prediction_game.p1.queued_data = null
-	prediction_game.p1.queued_extra = null
+	prediction_game.p1.queued_action = p1_move["action"]
+	prediction_game.p1.queued_data = p1_move["data"]
+	prediction_game.p1.queued_extra = p1_move["extra"]
 	prediction_game.p1.is_ghost = true
 	prediction_game.ghost_p1_actionable = false
 
@@ -105,6 +105,8 @@ func get_move_score(p2_move) -> int:
 	
 	var p1_actionable_frame = null
 	var p2_actionable_frame = null
+	# -1, 0, or 1, depending on if p2 was hit, neither, or p2
+	var hit_mult: int = 0
 	for i in max_prediction_ticks:
 		# Freeze ticks stop the pause the sim, so that you see a pause in the ghost
 		# game when a player becomes actionable
@@ -121,23 +123,56 @@ func get_move_score(p2_move) -> int:
 			prediction_game.p1.queued_action = "ContinueAuto"
 			if (p1_actionable_frame == null):
 				p1_actionable_frame = prediction_game.current_tick
+			# This means we landed a hit
+			if (prediction_game.p2.current_state().get("hitstun") != null):
+				var current_state = prediction_game.p2.current_state()
+				# Calculate how much frame advantage we get from this hit
+				# Note: this is not exact because they could recover quicker if they go from HurtAerial to HurtGrounded
+				p2_actionable_frame = current_state.hitstun - current_state.current_tick + prediction_game.current_tick
+				hit_mult = -1
+				break
 				
 		if (prediction_game.ghost_p2_actionable):
 			prediction_game.p2.queued_action = "ContinueAuto"
 			if (p2_actionable_frame == null):
 				p2_actionable_frame = prediction_game.current_tick
+			if (prediction_game.p1.current_state().get("hitstun") != null):
+				var current_state = prediction_game.p1.current_state()
+				p1_actionable_frame = current_state.hitstun - current_state.current_tick + prediction_game.current_tick
+				hit_mult = 1
+				break
 			
 		# Early exit sim once both are actionable
 		if p1_actionable_frame != null and p2_actionable_frame != null:
 			break
 	
-	# Calculate advtange, taking care to handle unkown actionable frames from either player
-	var adv_str
+	# Calculate frame advantage, taking care to handle unknown actionable frames from either player
+	var frame_advantage: int = 0
 	if p1_actionable_frame == null and p2_actionable_frame == null:
-		return 0
+		frame_advantage = 0
 	elif p1_actionable_frame == null:
-		return max_prediction_ticks - p2_actionable_frame + 1
+		frame_advantage = max_prediction_ticks - p2_actionable_frame + 1
 	elif p2_actionable_frame == null:
-		return p1_actionable_frame - max_prediction_ticks - 1
+		frame_advantage = p1_actionable_frame - max_prediction_ticks - 1
 	else:
-		return p1_actionable_frame - p2_actionable_frame
+		frame_advantage = p1_actionable_frame - p2_actionable_frame
+		
+	# "bucket" the frame advantage, the idea being that some small advantages or disadvantages
+	# arent that big of a deal
+	var frame_adv_score: int = 0
+	if frame_advantage < -5:
+		frame_adv_score = -2
+	elif frame_advantage < -1:
+		frame_adv_score = -1
+	elif frame_advantage <= 1:
+		frame_adv_score = 0
+	elif frame_advantage <= 5:
+		frame_adv_score = 1
+	else:
+		frame_adv_score = 2
+		
+	# Getting a hit (or getting hit) is weighted a lot more heavily
+	var hit_mult_score = hit_mult * 10
+	var final_score = frame_adv_score + hit_mult_score
+		
+	return final_score
